@@ -194,6 +194,28 @@ def active_trips(u=Depends(auth)):
  rows=[rowdict(x) for x in c.execute(sql,args)]
  c.close()
  return rows
+ @app.post('/trips/{ticket_id}/complete')
+def complete_trip(ticket_id: int, u=Depends(auth)):
+ allowed(u,['platform_admin','sacco_admin','dispatcher'])
+
+ c=db()
+
+ sql="UPDATE tickets SET status='Completed' WHERE id=? AND status='Dispatched'"
+ args=[ticket_id]
+
+ if u['role']!='platform_admin':
+  sql+=' AND sacco_id=?'
+  args.append(u['sacco_id'])
+
+ cur=c.execute(sql,args)
+ c.commit()
+ updated=cur.rowcount
+ c.close()
+
+ if updated==0:
+  raise HTTPException(404,'Active trip not found')
+
+ return {'message':'Trip completed successfully'}
 @app.get('/reports/summary')
 def report(u=Depends(auth)):
  c=db();sql='SELECT status,COUNT(*) count,COALESCE(SUM(passengers),0) passengers FROM tickets';args=[]
