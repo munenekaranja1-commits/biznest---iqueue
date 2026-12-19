@@ -40,27 +40,29 @@ class UserIn(BaseModel): username:str; full_name:str; password:str=Field(min_len
 class Vehicle(BaseModel): sacco_id:int; branch_id:Optional[int]=None; registration:str; driver_name:Optional[str]=None
 class Ticket(BaseModel): sacco_id:int; terminus_id:Optional[int]=None; route_id:Optional[int]=None; passenger_name:str; phone:str; passengers:int=Field(ge=1,le=20)
 class Dispatch(BaseModel): vehicle_id:int
- admin_password = os.getenv('ADMIN_PASSWORD')
+ 
+    admin_password = os.getenv('ADMIN_PASSWORD')
 
- if admin_password:
-  admin = q.execute(
-   'SELECT id FROM users WHERE username=?',
-   ('admin',)
-  ).fetchone()
+    if admin_password:
+        admin = q.execute(
+            'SELECT id FROM users WHERE username=?',
+            ('admin',)
+        ).fetchone()
 
-  if admin:
-   q.execute(
-    'UPDATE users SET password_hash=? WHERE username=?',
-    (pwd.hash(admin_password), 'admin')
-   )
-  else:
-   q.execute(
-    'INSERT INTO users(username,full_name,password_hash,role) VALUES(?,?,?,?)',
-    ('admin','Platform Administrator',pwd.hash(admin_password),'platform_admin')
-   )
+        if admin:
+            q.execute(
+                'UPDATE users SET password_hash=? WHERE username=?',
+                (pwd.hash(admin_password), 'admin')
+            )
+        else:
+            q.execute(
+                'INSERT INTO users(username,full_name,password_hash,role) VALUES(?,?,?,?)',
+                ('admin', 'Platform Administrator', pwd.hash(admin_password), 'platform_admin')
+            )
 
- c.commit()
- c.close()
+    c.commit()
+    c.close()
+
 
 init()
 def rowdict(r): return dict(r) if r else None
