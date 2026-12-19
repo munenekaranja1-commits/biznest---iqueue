@@ -46,9 +46,11 @@ window.completeTrip=async id=>{
  if(!confirm('Mark this trip as completed?'))return;
 
  try{
-  await request('/tickets/'+id+'/complete',{method:'POST'});
-  msg('vehicleMsg','Trip completed. Vehicle is now available.');
+  await request('/trips/'+id+'/complete',{method:'POST'});
+  msg('vehicleMsg','Trip completed successfully.');
   await loadVehicles();
+  await refreshQueue();
  }catch(e){msg('vehicleMsg',e.message,true)}
+};
 }; $('reportBtn').onclick=async()=>{try{$('reportData').textContent=JSON.stringify(await request('/reports/summary'),null,2)}catch(e){$('reportData').textContent=e.message}};
 </script></body></html>
