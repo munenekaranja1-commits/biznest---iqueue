@@ -30,8 +30,24 @@ def init():
  CREATE TABLE IF NOT EXISTS vehicles(id INTEGER PRIMARY KEY,sacco_id INTEGER NOT NULL,branch_id INTEGER,registration TEXT UNIQUE NOT NULL,driver_name TEXT,status TEXT NOT NULL DEFAULT 'Available');
  CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY,ticket_no TEXT UNIQUE NOT NULL,sacco_id INTEGER NOT NULL,terminus_id INTEGER,route_id INTEGER,passenger_name TEXT NOT NULL,phone TEXT NOT NULL,passengers INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'Waiting',created_at TEXT NOT NULL,vehicle_id INTEGER,dispatched_at TEXT);
  ''')
- if q.execute('SELECT COUNT(*) FROM users').fetchone()[0]==0:
-  q.execute('INSERT INTO users(username,full_name,password_hash,role) VALUES(?,?,?,?)',('admin','Platform Administrator',pwd.hash(os.getenv('ADMIN_PASSWORD','ChangeMe-Immediately-2027!')),'platform_admin'))
+ admin_password = os.getenv('ADMIN_PASSWORD')
+
+if admin_password:
+ admin = q.execute(
+  'SELECT id FROM users WHERE username=?',
+  ('admin',)
+ ).fetchone()
+
+ if admin:
+  q.execute(
+   'UPDATE users SET password_hash=? WHERE username=?',
+   (pwd.hash(admin_password), 'admin')
+  )
+ else:
+  q.execute(
+   'INSERT INTO users(username,full_name,password_hash,role) VALUES(?,?,?,?)',
+   ('admin','Platform Administrator',pwd.hash(admin_password),'platform_admin')
+  )
  c.commit();c.close()
 init()
 class Login(BaseModel): username:str; password:str
