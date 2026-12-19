@@ -121,6 +121,25 @@ def dispatch(tid:int,x:Dispatch,u=Depends(auth)):
  if not t or (u['role']!='platform_admin' and t['sacco_id']!=u['sacco_id']):c.close();raise HTTPException(404,'Ticket not found')
  if not v or v['sacco_id']!=t['sacco_id'] or v['status']!='Available':c.close();raise HTTPException(400,'Vehicle is not available for this SACCO')
  now=datetime.now(timezone.utc).isoformat();c.execute("UPDATE tickets SET status='Dispatched',vehicle_id=?,dispatched_at=? WHERE id=?",(v['id'],now,tid));c.execute("UPDATE vehicles SET status='On Trip' WHERE id=?",(v['id'],));c.commit();c.close();return {'ok':True,'ticket_id':tid}
+@app.post('/tickets/{tid}/complete')
+def complete_trip(tid:int,u=Depends(auth)):
+ allowed(u,['platform_admin','sacco_admin','dispatcher'])
+ c=db()
+ t=c.execute('SELECT * FROM tickets WHERE id=?',(tid,)).fetchone()
+
+ if not t or (u['role']!='platform_admin' and t['sacco_id']!=u['sacco_id']):
+  c.close()
+  raise HTTPException(404,'Ticket not found')
+
+ if t['status']!='Dispatched':
+  c.close()
+  raise HTTPException(400,'Trip is not active')
+
+ c.execute("UPDATE tickets SET status='Completed' WHERE id=?",(tid,))
+ c.execute("UPDATE vehicles SET status='Available' WHERE id=? AND sacco_id=?",(t['vehicle_id'],t['sacco_id']))
+ c.commit()
+ c.close()
+ return {'ok':True,'message':'Trip completed'}
 @app.get('/saccos')
 def list_saccos(u=Depends(auth)):
  allowed(u,['platform_admin','sacco_admin']);c=db();sql='SELECT * FROM saccos';args=[]
