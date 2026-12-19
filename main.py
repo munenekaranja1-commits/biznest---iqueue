@@ -194,7 +194,7 @@ def active_trips(u=Depends(auth)):
  rows=[rowdict(x) for x in c.execute(sql,args)]
  c.close()
  return rows
- @app.post('/trips/{ticket_id}/complete')
+@app.post('/trips/{ticket_id}/complete')
 def finish_trip(ticket_id: int, u=Depends(auth)):
  allowed(u,['platform_admin','sacco_admin','dispatcher'])
 
