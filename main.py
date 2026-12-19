@@ -30,15 +30,19 @@ def init():
  CREATE TABLE IF NOT EXISTS vehicles(id INTEGER PRIMARY KEY,sacco_id INTEGER NOT NULL,branch_id INTEGER,registration TEXT UNIQUE NOT NULL,driver_name TEXT,status TEXT NOT NULL DEFAULT 'Available');
  CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY,ticket_no TEXT UNIQUE NOT NULL,sacco_id INTEGER NOT NULL,terminus_id INTEGER,route_id INTEGER,passenger_name TEXT NOT NULL,phone TEXT NOT NULL,passengers INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'Waiting',created_at TEXT NOT NULL,vehicle_id INTEGER,dispatched_at TEXT);
  ''')
+  
+class Login(BaseModel): username:str; password:str
+class Sacco(BaseModel): name:str; registration_no:Optional[str]=None; phone:Optional[str]=None
+class Branch(BaseModel): sacco_id:int; name:str; location:Optional[str]=None
+class Terminus(BaseModel): sacco_id:int; branch_id:Optional[int]=None; name:str; location:Optional[str]=None
+class Route(BaseModel): sacco_id:int; origin:str; destination:str; fare:float=0
+class UserIn(BaseModel): username:str; full_name:str; password:str=Field(min_length=10); role:str; sacco_id:Optional[int]=None; branch_id:Optional[int]=None
+class Vehicle(BaseModel): sacco_id:int; branch_id:Optional[int]=None; registration:str; driver_name:Optional[str]=None
+class Ticket(BaseModel): sacco_id:int; terminus_id:Optional[int]=None; route_id:Optional[int]=None; passenger_name:str; phone:str; passengers:int=Field(ge=1,le=20)
+class Dispatch(BaseModel): vehicle_id:int
  admin_password = os.getenv('ADMIN_PASSWORD')
 
-if admin_password:
- admin = q.execute(
-  'SELECT id FROM users WHERE username=?',
-  ('admin',)
- ).fetchone()
-
-  if admin_password:
+ if admin_password:
   admin = q.execute(
    'SELECT id FROM users WHERE username=?',
    ('admin',)
@@ -57,17 +61,8 @@ if admin_password:
 
  c.commit()
  c.close()
-init()
-class Login(BaseModel): username:str; password:str
-class Sacco(BaseModel): name:str; registration_no:Optional[str]=None; phone:Optional[str]=None
-class Branch(BaseModel): sacco_id:int; name:str; location:Optional[str]=None
-class Terminus(BaseModel): sacco_id:int; branch_id:Optional[int]=None; name:str; location:Optional[str]=None
-class Route(BaseModel): sacco_id:int; origin:str; destination:str; fare:float=0
-class UserIn(BaseModel): username:str; full_name:str; password:str=Field(min_length=10); role:str; sacco_id:Optional[int]=None; branch_id:Optional[int]=None
-class Vehicle(BaseModel): sacco_id:int; branch_id:Optional[int]=None; registration:str; driver_name:Optional[str]=None
-class Ticket(BaseModel): sacco_id:int; terminus_id:Optional[int]=None; route_id:Optional[int]=None; passenger_name:str; phone:str; passengers:int=Field(ge=1,le=20)
-class Dispatch(BaseModel): vehicle_id:int
 
+init()
 def rowdict(r): return dict(r) if r else None
 def auth(authorization:str=Header(default='')):
  if not authorization.startswith('Bearer '): raise HTTPException(401,'Sign in required')
