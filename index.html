@@ -52,5 +52,5 @@ window.completeTrip=async id=>{
   await refreshQueue();
  }catch(e){msg('vehicleMsg',e.message,true)}
 };
-}; $('reportBtn').onclick=async()=>{try{$('reportData').textContent=JSON.stringify(await request('/reports/summary'),null,2)}catch(e){$('reportData').textContent=e.message}};
+ $('reportBtn').onclick=async()=>{try{$('reportData').textContent=JSON.stringify(await request('/reports/summary'),null,2)}catch(e){$('reportData').textContent=e.message}};
 </script></body></html>
