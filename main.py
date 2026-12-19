@@ -182,6 +182,18 @@ def list_vehicles(u=Depends(auth)):
  allowed(u,['platform_admin','sacco_admin','dispatcher','driver']);c=db();sql='SELECT * FROM vehicles';args=[]
  if u['role']!='platform_admin':sql+=' WHERE sacco_id=?';args=[u['sacco_id']]
  r=[rowdict(x) for x in c.execute(sql,args)];c.close();return r
+@app.get('/trips/active')
+def active_trips(u=Depends(auth)):
+ allowed(u,['platform_admin','sacco_admin','dispatcher'])
+ c=db()
+ sql="SELECT id,ticket_no,passenger_name,vehicle_id,sacco_id FROM tickets WHERE status='Dispatched'"
+ args=[]
+ if u['role']!='platform_admin':
+  sql+=' AND sacco_id=?'
+  args.append(u['sacco_id'])
+ rows=[rowdict(x) for x in c.execute(sql,args)]
+ c.close()
+ return rows
 @app.get('/reports/summary')
 def report(u=Depends(auth)):
  c=db();sql='SELECT status,COUNT(*) count,COALESCE(SUM(passengers),0) passengers FROM tickets';args=[]
