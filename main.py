@@ -195,25 +195,38 @@ def active_trips(u=Depends(auth)):
  c.close()
  return rows
  @app.post('/trips/{ticket_id}/complete')
-def complete_trip(ticket_id: int, u=Depends(auth)):
+def finish_trip(ticket_id: int, u=Depends(auth)):
  allowed(u,['platform_admin','sacco_admin','dispatcher'])
 
  c=db()
+ t=c.execute(
+  'SELECT * FROM tickets WHERE id=?',
+  (ticket_id,)
+ ).fetchone()
 
- sql="UPDATE tickets SET status='Completed' WHERE id=? AND status='Dispatched'"
- args=[ticket_id]
-
- if u['role']!='platform_admin':
-  sql+=' AND sacco_id=?'
-  args.append(u['sacco_id'])
-
- cur=c.execute(sql,args)
- c.commit()
- updated=cur.rowcount
- c.close()
-
- if updated==0:
+ if not t or (
+  u['role']!='platform_admin'
+  and t['sacco_id']!=u['sacco_id']
+ ):
+  c.close()
   raise HTTPException(404,'Active trip not found')
+
+ if t['status']!='Dispatched':
+  c.close()
+  raise HTTPException(400,'Trip is not active')
+
+ c.execute(
+  "UPDATE tickets SET status='Completed' WHERE id=?",
+  (ticket_id,)
+ )
+
+ c.execute(
+  "UPDATE vehicles SET status='Available' WHERE id=?",
+  (t['vehicle_id'],)
+ )
+
+ c.commit()
+ c.close()
 
  return {'message':'Trip completed successfully'}
 @app.get('/reports/summary')
