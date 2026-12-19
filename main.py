@@ -38,17 +38,25 @@ if admin_password:
   ('admin',)
  ).fetchone()
 
- if admin:
-  q.execute(
-   'UPDATE users SET password_hash=? WHERE username=?',
-   (pwd.hash(admin_password), 'admin')
-  )
- else:
-  q.execute(
-   'INSERT INTO users(username,full_name,password_hash,role) VALUES(?,?,?,?)',
-   ('admin','Platform Administrator',pwd.hash(admin_password),'platform_admin')
-  )
- c.commit();c.close()
+  if admin_password:
+  admin = q.execute(
+   'SELECT id FROM users WHERE username=?',
+   ('admin',)
+  ).fetchone()
+
+  if admin:
+   q.execute(
+    'UPDATE users SET password_hash=? WHERE username=?',
+    (pwd.hash(admin_password), 'admin')
+   )
+  else:
+   q.execute(
+    'INSERT INTO users(username,full_name,password_hash,role) VALUES(?,?,?,?)',
+    ('admin','Platform Administrator',pwd.hash(admin_password),'platform_admin')
+   )
+
+ c.commit()
+ c.close()
 init()
 class Login(BaseModel): username:str; password:str
 class Sacco(BaseModel): name:str; registration_no:Optional[str]=None; phone:Optional[str]=None
